@@ -151,12 +151,13 @@ h2{margin:0;font:italic 700 26px/1.1 "Barlow Condensed",sans-serif;text-transfor
 
 <script>
 {
-const KEY='torneo-fc27-v1';
+const KEY='torneo-fc27-v2';
 const TEAMS=['Real Madrid','Paris Saint-Germain','FC Barcelona','Liverpool','Bayern Múnich','Manchester City','Arsenal'];
 const ROUNDS=['Cuartos de final','Cuartos de final','Cuartos de final','Cuartos de final','Semifinal','Semifinal','Final'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const blank=()=>({players:Array.from({length:7},()=>({name:'',team:''})),slots:[],drawn:false,sc:{}});
+const ROSTER=[['Alejo','Real Madrid'],['Juanpi','Paris Saint-Germain'],['Tejada','FC Barcelona'],['Buitre','Liverpool'],['Gordo','Bayern Múnich'],['León','Manchester City'],['Negro','Arsenal']];
+const blank=()=>({players:ROSTER.map(([name,team])=>({name,team})),slots:[],drawn:false,sc:{}});
 let S=blank();
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.players)&&d.players.length===7)S=Object.assign(blank(),d)}catch(e){}
 S.players.forEach(p=>{if(!TEAMS.includes(p.team))p.team=''});
@@ -268,9 +269,10 @@ const doDraw=()=>{S.slots=shuffle([0,1,2,3,4,5,6,-1]);S.drawn=true;S.sc={};save(
 $('draw').addEventListener('click',e=>{hasScores()?arm(e.currentTarget,'Sortear cruces',doDraw):doDraw()});
 $('reset').addEventListener('click',e=>arm(e.currentTarget,'Reiniciar',()=>{S=blank();save();renderPlayers();render();toast('Torneo reiniciado')}));
 const doTeams=()=>{const pool=shuffle(TEAMS.slice());S.players.forEach((p,i)=>p.team=pool[i]);save();renderPlayers();render()};
-$('teams').addEventListener('click',()=>{doTeams();toast('Equipos sorteados')});
+const allTeams=()=>S.players.every(p=>p.team);
+$('teams').addEventListener('click',e=>{const f=()=>{doTeams();toast('Equipos sorteados')};allTeams()?arm(e.currentTarget,'Sortear equipos',f):f()});
 const doAll=()=>{doTeams();doDraw();toast('Equipos y cruces sorteados')};
-$('all').addEventListener('click',e=>{hasScores()?arm(e.currentTarget,'Sortear todo',doAll):doAll()});
+$('all').addEventListener('click',e=>{hasScores()||allTeams()?arm(e.currentTarget,'Sortear todo',doAll):doAll()});
 $('copy').addEventListener('click',async()=>{
   const L=['TORNEO FC 27',''];
   for(let m=0;m<7;m++){
