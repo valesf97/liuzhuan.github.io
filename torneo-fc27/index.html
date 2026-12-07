@@ -43,7 +43,8 @@ h2{margin:0;font:italic 700 26px/1.1 "Barlow Condensed",sans-serif;text-transfor
 .pl{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 10px;align-items:center;padding:10px;background:var(--panel2);border-radius:8px;border-left:3px solid var(--lime)}
 .num{grid-row:span 2;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1b2742;font:700 18px "Barlow Condensed",sans-serif;color:var(--lime)}
 .pl input{width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#0a101d;font-size:16px}
-.pl input.team{min-height:36px;font-size:15px;color:var(--cyan)}
+.pl select{width:100%;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#0a101d;font:500 15px Barlow,sans-serif;color:var(--cyan);cursor:pointer}
+.pl select option{background:#0d1424;color:var(--ink)}
 .pl input::placeholder{color:#5d6a88}
 .scroll{overflow-x:auto}
 .bracket{display:grid;grid-template-columns:repeat(3,minmax(190px,1fr)) minmax(170px,.85fr);gap:28px;min-width:860px;padding-bottom:6px}
@@ -119,7 +120,8 @@ h2{margin:0;font:italic 700 26px/1.1 "Barlow Condensed",sans-serif;text-transfor
     <p class="status" id="status" aria-live="polite"></p>
   </div>
   <div class="actions">
-    <button class="btn pri" id="draw"><span>Sortear cruces</span></button>
+    <button class="btn pri" id="all"><span>Sortear todo</span></button>
+    <button class="btn" id="draw"><span>Sortear cruces</span></button>
     <button class="btn" id="copy"><span>Copiar resultados</span></button>
     <button class="btn" id="reset"><span>Reiniciar</span></button>
   </div>
@@ -128,9 +130,9 @@ h2{margin:0;font:italic 700 26px/1.1 "Barlow Condensed",sans-serif;text-transfor
 <main class="band wrap">
   <aside class="panel">
     <h2>Jugadores</h2>
-    <p class="hint">Escribí cada nombre. El equipo puede quedar por definir.</p>
+    <p class="hint">Escribí cada nombre. Cada equipo se usa una sola vez.</p>
     <div id="plist"></div>
-    <button class="btn small" id="teams"><span>Sortear equipos vacíos</span></button>
+    <button class="btn small" id="teams"><span>Sortear equipos</span></button>
   </aside>
   <section>
     <div class="scroll"><div class="bracket" id="bracket"></div></div>
@@ -140,23 +142,24 @@ h2{margin:0;font:italic 700 26px/1.1 "Barlow Condensed",sans-serif;text-transfor
 <footer class="band rules">
   <span><b>Formato:</b> 7 jugadores en un cuadro de 8.</span>
   <span><b>Pase directo:</b> el sorteo da un lugar libre a un jugador. Ese jugador pasa a semifinal.</span>
+  <span><b>Equipos:</b> los 7 mejores clubes. Uno por jugador.</span>
   <span><b>Empate:</b> definí por penales.</span>
   <span><b>Datos:</b> se guardan en este navegador.</span>
 </footer>
 
-<datalist id="teamlist"></datalist>
 <div id="toast" role="status"></div>
 
 <script>
 {
 const KEY='torneo-fc27-v1';
-const TEAMS=['Real Madrid','FC Barcelona','Manchester City','Liverpool','Arsenal','Bayern Múnich','Paris Saint-Germain','Inter de Milán','Atlético de Madrid','Bayer Leverkusen','Borussia Dortmund','Juventus','AC Milan','Napoli','Chelsea','Manchester United','Tottenham','Aston Villa','Newcastle','Benfica','Sporting CP','Porto','Boca Juniors','River Plate','Argentina','Francia','España','Inglaterra','Brasil','Portugal','Alemania','Países Bajos','Italia','Uruguay'];
+const TEAMS=['Real Madrid','Paris Saint-Germain','FC Barcelona','Liverpool','Bayern Múnich','Manchester City','Arsenal'];
 const ROUNDS=['Cuartos de final','Cuartos de final','Cuartos de final','Cuartos de final','Semifinal','Semifinal','Final'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const blank=()=>({players:Array.from({length:7},()=>({name:'',team:''})),slots:[],drawn:false,sc:{}});
 let S=blank();
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.players)&&d.players.length===7)S=Object.assign(blank(),d)}catch(e){}
+S.players.forEach(p=>{if(!TEAMS.includes(p.team))p.team=''});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 const name=i=>(S.players[i].name||'').trim()||'Jugador '+(i+1);
@@ -233,7 +236,11 @@ function render(){
 function renderPlayers(){
   $('plist').innerHTML=S.players.map((p,i)=>`<div class="pl"><span class="num">${i+1}</span>
     <input id="pn${i}" data-i="${i}" data-k="name" value="${esc(p.name)}" placeholder="Jugador ${i+1}" aria-label="Nombre del jugador ${i+1}" maxlength="24" autocomplete="off">
-    <input id="pt${i}" class="team" data-i="${i}" data-k="team" list="teamlist" value="${esc(p.team)}" placeholder="Equipo por definir" aria-label="Equipo del jugador ${i+1}" maxlength="30" autocomplete="off"></div>`).join('');
+    <select id="pt${i}" data-i="${i}" data-k="team" aria-label="Equipo del jugador ${i+1}"><option value="">Equipo por definir</option>${TEAMS.map(t=>`<option${t===p.team?' selected':''}>${esc(t)}</option>`).join('')}</select></div>`).join('');
+  lockTeams();
+}
+function lockTeams(){
+  S.players.forEach((p,i)=>{for(const o of $('pt'+i).options)o.disabled=!!o.value&&o.value!==p.team&&S.players.some(q=>q.team===o.value)});
 }
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1800)}
 function arm(btn,label,fn){
@@ -243,10 +250,10 @@ function arm(btn,label,fn){
 }
 const hasScores=()=>Object.values(S.sc).some(s=>s&&(s.a!==''||s.b!==''));
 
-$('teamlist').innerHTML=TEAMS.map(t=>`<option value="${esc(t)}">`).join('');
 $('plist').addEventListener('input',e=>{
   const t=e.target;if(!t.dataset.k)return;
   S.players[+t.dataset.i][t.dataset.k]=t.value;save();render();
+  if(t.dataset.k==='team')lockTeams();
 });
 $('bracket').addEventListener('input',e=>{
   const t=e.target;if(!t.dataset.f)return;
@@ -260,12 +267,10 @@ $('bracket').addEventListener('input',e=>{
 const doDraw=()=>{S.slots=shuffle([0,1,2,3,4,5,6,-1]);S.drawn=true;S.sc={};save();render();toast('Cruces sorteados')};
 $('draw').addEventListener('click',e=>{hasScores()?arm(e.currentTarget,'Sortear cruces',doDraw):doDraw()});
 $('reset').addEventListener('click',e=>arm(e.currentTarget,'Reiniciar',()=>{S=blank();save();renderPlayers();render();toast('Torneo reiniciado')}));
-$('teams').addEventListener('click',()=>{
-  const used=new Set(S.players.map(p=>p.team.trim()).filter(Boolean));
-  const pool=shuffle(TEAMS.filter(t=>!used.has(t)));
-  let n=0;S.players.forEach(p=>{if(!p.team.trim()&&pool.length){p.team=pool.pop();n++}});
-  save();renderPlayers();render();toast(n?`${n} equipos asignados`:'Todos tienen equipo');
-});
+const doTeams=()=>{const pool=shuffle(TEAMS.slice());S.players.forEach((p,i)=>p.team=pool[i]);save();renderPlayers();render()};
+$('teams').addEventListener('click',()=>{doTeams();toast('Equipos sorteados')});
+const doAll=()=>{doTeams();doDraw();toast('Equipos y cruces sorteados')};
+$('all').addEventListener('click',e=>{hasScores()?arm(e.currentTarget,'Sortear todo',doAll):doAll()});
 $('copy').addEventListener('click',async()=>{
   const L=['TORNEO FC 27',''];
   for(let m=0;m<7;m++){
