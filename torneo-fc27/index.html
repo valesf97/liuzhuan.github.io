@@ -151,13 +151,13 @@ h2{margin:0;font:italic 700 26px/1.1 "Barlow Condensed",sans-serif;text-transfor
 
 <script>
 {
-const KEY='torneo-fc27-v2';
+const KEY='torneo-fc27-v3';
 const TEAMS=['Real Madrid','Paris Saint-Germain','FC Barcelona','Liverpool','Bayern Múnich','Manchester City','Arsenal'];
 const ROUNDS=['Cuartos de final','Cuartos de final','Cuartos de final','Cuartos de final','Semifinal','Semifinal','Final'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROSTER=[['Alejo','Real Madrid'],['Juanpi','Paris Saint-Germain'],['Tejada','FC Barcelona'],['Buitre','Liverpool'],['Gordo','Bayern Múnich'],['León','Manchester City'],['Negro','Arsenal']];
-const blank=()=>({players:ROSTER.map(([name,team])=>({name,team})),slots:[],drawn:false,sc:{}});
+const blank=()=>({players:ROSTER.map(([name,team])=>({name,team})),slots:[3,5,-1,4,2,6,1,0],drawn:true,sc:{}});
 let S=blank();
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.players)&&d.players.length===7)S=Object.assign(blank(),d)}catch(e){}
 S.players.forEach(p=>{if(!TEAMS.includes(p.team))p.team=''});
